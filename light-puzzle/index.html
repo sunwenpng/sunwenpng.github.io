@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1030">
+<title>光之谜境</title>
+<meta name="description" content="光线混色解谜：转动镜子、摆放分光镜，让红绿蓝三色光混合成正确的颜色点亮水晶。30 关由易到难。">
+<style>
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1030;color:#eef;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+.hide{display:none!important}
+#hud{position:fixed;left:0;right:0;top:0;z-index:4;padding:calc(var(--st) + 8px) max(10px,var(--sr)) 0 max(10px,var(--sl));display:flex;gap:8px;align-items:center;pointer-events:none}
+.chip{pointer-events:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;backdrop-filter:blur(6px)}
+#hud .sp{flex:1;text-align:center;font-weight:900;font-size:16px;letter-spacing:1px}
+#hud .sp small{display:block;font-size:11px;font-weight:700;opacity:.65}
+.modal{position:fixed;inset:0;z-index:10;display:flex;padding:calc(var(--st) + 14px) max(14px,var(--sr)) calc(var(--sb) + 14px) max(14px,var(--sl));background:radial-gradient(ellipse at 50% 0%,#2a2f6a,#0d1030 70%);overflow:auto}
+.modal.dim{background:rgba(8,10,30,.72);backdrop-filter:blur(5px)}
+.modal[hidden]{display:none}
+.card{width:100%;max-width:720px;margin:auto}
+.panel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:18px;backdrop-filter:blur(8px)}
+h1{margin:8px 0 2px;text-align:center;font-size:clamp(36px,9vw,58px);font-weight:900;letter-spacing:6px;background:linear-gradient(90deg,#ff4a5a,#ffe14a,#3ee87a,#4ae8f0,#4a8cff,#d35cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(120,160,255,.45))}
+h2{margin:0 0 8px;text-align:center;font-size:24px}
+.sub{text-align:center;font-size:13px;opacity:.75;line-height:1.7;margin:8px 0}
+.top{display:flex;justify-content:space-between;font-size:13px;font-weight:800;opacity:.85}
+.top a{color:inherit;text-decoration:none}
+.chapter{margin:14px 0}
+.chapter h3{margin:0 0 8px;font-size:15px;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lv{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-weight:900;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lv small{font-size:10px;color:#ffe14a;letter-spacing:1px}
+.lv.done{background:linear-gradient(160deg,rgba(255,225,74,.22),rgba(74,140,255,.18))}
+.lv.lock{opacity:.35}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.btn{border-radius:16px;padding:12px 20px;font-weight:900;font-size:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.btn.primary{background:linear-gradient(90deg,#ffe14a,#ff9a3a);color:#2a1a00;border:0}
+.btn.small{padding:8px 12px;font-size:13px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px;font-size:12.5px;line-height:1.5}
+.legend div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.mixes{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800}
+.mixes span{border-radius:10px;padding:3px 8px;color:#111}
+.big{text-align:center;font-size:46px;letter-spacing:8px;color:#ffe14a;text-shadow:0 0 18px rgba(255,225,74,.6)}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:0 max(10px,var(--sr)) calc(var(--sb) + 10px) max(10px,var(--sl));display:flex;gap:8px;justify-content:center;pointer-events:none}
+#bar .chip{font-size:15px;padding:10px 14px}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 60px);transform:translateX(-50%);z-index:6;background:rgba(20,24,60,.92);border:1px solid rgba(255,255,255,.2);font-weight:800;font-size:14px;padding:9px 16px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" class="hide"><button class="chip" id="bBack">← 选关</button><div class="sp" id="hTitle">第 1 关</div><button class="chip" id="bMusic">♪</button></div>
+<div id="bar" class="hide"><button class="chip" id="bReset">↺ 重来</button><button class="chip" id="bHint">💡 提示</button></div>
+<div id="toast"></div>
+
+<div class="modal" id="menu"><div class="card">
+  <div class="top"><a href="../">← 游戏大厅</a><span id="mStars"></span></div>
+  <h1>光之谜境</h1>
+  <p class="sub">转动镜子、摆放分光镜，把彩色的光引到水晶上。<br>光可以<strong>混色</strong>：水晶要什么颜色，就得刚好照进那几种光。</p>
+  <div class="mixes"><span style="background:#ff4a5a">红</span><span style="background:#3ee87a">绿</span><span style="background:#4a8cff">蓝</span><span style="background:#ffe14a">红+绿=黄</span><span style="background:#d35cff">红+蓝=紫</span><span style="background:#4ae8f0">绿+蓝=青</span><span style="background:#fff">三色=白</span></div>
+  <div id="chaps"></div>
+  <div class="panel legend">
+    <div>🪞 <b>镜子</b>：点一下转方向，把光拐 90°。带 🔒 的不能动。</div>
+    <div>💠 <b>分光镜</b>：光一半直走、一半拐弯。</div>
+    <div>📦 <b>托盘</b>：把下面的镜子拖到空格上；点它转向；拖出棋盘收回。</div>
+    <div>🔳 <b>滤色片</b>：只让同颜色的光通过。</div>
+    <div>🖤 <b>暗水晶</b>：千万不能被任何光照到！</div>
+    <div>⭐ 不用提示过关得 3 星，每用一次提示少 1 星。</div>
+  </div>
+  <div class="row"><button class="btn small" id="tMusic">音乐：开</button><button class="btn small" onclick="GameMusic.openPlaylist()">🎵 我的歌单</button><button class="btn small" id="tSfx">音效：开</button></div>
+</div></div>
+
+<div class="modal dim" id="winM" hidden><div class="card" style="max-width:420px"><div class="panel">
+  <h2 id="wTitle">点亮了！</h2><div class="big" id="wStars">★★★</div><p class="sub" id="wInfo"></p>
+  <div class="row"><button class="btn primary" id="wNext">下一关</button><button class="btn" id="wAgain">再玩一次</button><button class="btn" id="wMenu">选关</button></div>
+</div></div></div>
+
+<script src="../lib/music.js"></script>
+<script src="core.js"></script>
+<script src="levels.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+const LEVELS=window.LP_LEVELS;const cv=$('cv'),cx=cv.getContext('2d');
+const SKEY='light-puzzle-v1';
+let save=(()=>{const d={stars:{},music:1,sfx:1};try{return Object.assign(d,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){return d}})();
+function persist(){try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}}
+/* ---------- 声音 ---------- */
+let AC=null,bus=null;
+function initAudio(){GameMusic.unlock();if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.sfx?0.3:0;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,type,v,slide,when){if(!AC||!save.sfx)return;const t=when||AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+0.03)}
+const SCALE=[523,587,659,784,880,1047,1175,1319];
+function sfx(n,k){if(!AC||!save.sfx)return;const now=AC.currentTime;
+  if(n==='rot')tone(SCALE[(k||0)%8]*0.75,0.12,'triangle',0.08,1.05);else if(n==='place')tone(440,0.1,'triangle',0.09,1.4);else if(n==='lift')tone(660,0.08,'sine',0.06,0.8);
+  else if(n==='lit')tone(SCALE[(k||0)%8]*1.5,0.5,'sine',0.07,1);else if(n==='no')tone(160,0.15,'square',0.04,0.9);
+  else if(n==='win')[0,2,4,7,4,7,9].forEach((s,i)=>tone(SCALE[s%8]*(s>=7?2:1),0.4,'sine',0.08,1,now+i*0.09));else if(n==='boom')tone(90,0.4,'sawtooth',0.07,0.5);}
+GameMusic.setVolume(0.45);GameMusic.setEnabled(!!save.music);
+const TRACKS=['../music/board/calm.m4a','../music/board/kawarayu.m4a','../music/board/hotspring.m4a'];
+function applyAudio(){GameMusic.setEnabled(!!save.music);if(bus)bus.gain.value=save.sfx?0.3:0;$('tMusic').textContent='音乐：'+(save.music?'开':'关');$('tSfx').textContent='音效：'+(save.sfx?'开':'关');$('bMusic').textContent=save.music?'♪':'♪̸'}
+$('tMusic').onclick=()=>{save.music=save.music?0:1;persist();applyAudio()};$('tSfx').onclick=()=>{save.sfx=save.sfx?0:1;persist();applyAudio()};$('bMusic').onclick=()=>{save.music=save.music?0:1;persist();applyAudio()};
+
+/* ---------- 布局 ---------- */
+let W=0,H=0,DPR=1,cs=50,bx=0,by=0,trayY=0,stars=[];
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;
+  stars=[];for(let i=0;i<90;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+0.3,p:Math.random()*TAU});
+  if(!L)return;const st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))||0;
+  const land=W>H*1.1;const top=st+64,bottom=land?70:150;
+  cs=Math.floor(Math.min((W-(land?220:24))/L.w,(H-top-bottom)/L.h));bx=Math.round((W-(land?200:0)-cs*L.w)/2);by=Math.round(top+(H-top-bottom-cs*L.h)/2);
+  trayY=land?null:by+cs*L.h+18;}
+addEventListener('resize',resize);
+
+/* ---------- 关卡状态 ---------- */
+let token=0,L=null,li=0,board=null,tray=null,tr=null,hints=0,moves=0,state='menu',drag=null,won=false,anim={},litPrev={},glowT=0,winT=0,sparks=[];
+function startLevel(i){initAudio();token++;li=i;L=LEVELS[i];board=LP.makeBoard(L);tray=Object.assign({M:0,P:0},L.tray);hints=0;moves=0;won=false;drag=null;anim={};sparks=[];winT=0;
+  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=board[y][x];if(c&&(c.t==='M'||c.t==='P'))anim[x+','+y]={a:c.o?Math.PI/4:-Math.PI/4}}
+  tr=LP.trace(L,board);litPrev={};for(const k in tr.status)litPrev[k]=tr.status[k];
+  state='play';for(const id of['menu','winM'])$(id).hidden=true;$('hud').classList.remove('hide');$('bar').classList.remove('hide');
+  const ch=Math.floor(i/10);$('hTitle').innerHTML='第 '+(i+1)+' 关<small>'+['第一章 · 折光','第二章 · 混色','第三章 · 迷境'][ch]+'</small>';
+  GameMusic.play(TRACKS[ch],{fade:0.8});resize();
+  if(i===0)toast('点一下镜子，让它转个方向 ✨',4);else if(i===1&&(tray.M||tray.P))toast('把下面托盘里的镜子拖到光经过的格子上',4);
+  else if(L.items.some(t=>t.t==='T'&&t.need.length>1)&&!save.mixTip){save.mixTip=1;persist();toast('这颗水晶要混合色：两种光都要照到它！',4)}
+  else if(L.items.some(t=>t.t==='B')&&!save.bombTip){save.bombTip=1;persist();toast('小心黑色的暗水晶：不能让任何光照到它',4)}
+}
+function toast(t,s){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,(s||2)*1000)}
+function retrace(){tr=LP.trace(L,board);let k2=0;
+  for(const k in tr.status){if(tr.status[k]==='ok'&&litPrev[k]!=='ok'){sfx('lit',k2++);const [x,y]=k.split(',').map(Number);burst(x,y,LP.MIXC[board[y][x].need],14)}if(tr.status[k]==='boom'&&litPrev[k]!=='boom'){sfx('boom');const [x,y]=k.split(',').map(Number);burst(x,y,'#ff3a3a',10);toast('暗水晶被照到了！',1.4)}litPrev[k]=tr.status[k]}
+  if(tr.solved&&!won){won=true;winT=0;sfx('win');const my=token;setTimeout(()=>{if(my===token)showWin()},1300)}}
+function showWin(){if(state!=='play')return;state='win';const st=Math.max(1,3-hints);const key='L'+li;save.stars[key]=Math.max(save.stars[key]||0,st);persist();
+  $('wTitle').textContent=li===LEVELS.length-1?'🌈 全部点亮！通关啦！':'✨ 点亮了！';$('wStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('wInfo').textContent='操作 '+moves+' 次'+(hints?' · 用了 '+hints+' 次提示':' · 没用提示');$('wNext').classList.toggle('hide',li>=LEVELS.length-1);$('winM').hidden=false}
+$('wNext').onclick=()=>startLevel(li+1);$('wAgain').onclick=()=>startLevel(li);$('wMenu').onclick=()=>openMenu();
+$('bBack').onclick=()=>openMenu();
+$('bReset').onclick=()=>{if(state!=='play')return;const h=hints;startLevel(li);hints=h;sfx('lift')};
+$('bHint').onclick=()=>{if(state!=='play'||won)return;initAudio();
+  // 找一个和答案不一样的地方，帮你摆好
+  for(const s of L.sol){const c=board[s.y][s.x];
+    if(c&&(c.t==='M'||c.t==='P')&&!c.placed&&c.o!==s.o){c.o=s.o;anim[s.x+','+s.y].a+=Math.PI/2;hints++;moves++;hintFx(s.x,s.y);retrace();toast('提示：转了这面镜子（本关最多 '+Math.max(1,3-hints)+' 星）',2.2);return}}
+  for(const s of L.sol){const c=board[s.y][s.x];
+    if(!c||!c.placed||c.t!==s.t||c.o!==s.o){
+      // 如果别处放了同类，先收回一个
+      if(!tray[s.t]){for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const d=board[y][x];if(d&&d.placed&&d.t===s.t&&!L.sol.some(q=>q.x===x&&q.y===y&&q.t===d.t&&q.o===d.o)){board[y][x]=null;tray[s.t]++;break}}if(!tray[s.t])continue}
+      if(c&&c.placed){tray[c.t]++}
+      if(c&&!c.placed)continue;
+      tray[s.t]--;board[s.y][s.x]={t:s.t,o:s.o,x:s.x,y:s.y,placed:true};anim[s.x+','+s.y]={a:s.o?Math.PI/4:-Math.PI/4,pop:1};hints++;moves++;hintFx(s.x,s.y);retrace();toast('提示：在这里放了'+(s.t==='M'?'镜子':'分光镜')+'（本关最多 '+Math.max(1,3-hints)+' 星）',2.2);return}}
+  toast('已经很接近了，检查一下暗水晶和多余的镜子')};
+function hintFx(x,y){sparks.push({k:'ring',x,y,t:0,d:1})}
+
+/* ---------- 输入 ---------- */
+function cellAt(px,py){const x=Math.floor((px-bx)/cs),y=Math.floor((py-by)/cs);return x>=0&&y>=0&&x<L.w&&y<L.h?[x,y]:null}
+function trayItems(){const land=W>H*1.1;const out=[];const types=['M','P'].filter(t=>(L.tray[t]||0)>0);const size=Math.min(70,cs*1.1);
+  types.forEach((t,i)=>{if(land){out.push({t,x:W-110-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sr'))||0),y:by+40+i*(size+30),s:size})}else{const total=types.length;out.push({t,x:W/2+(i-(total-1)/2)*(size+40),y:trayY+size/2,s:size})}});return out}
+let down=null;
+cv.addEventListener('pointerdown',e=>{initAudio();if(state!=='play'||won)return;
+  for(const it of trayItems()){if(Math.hypot(e.clientX-it.x,e.clientY-it.y)<it.s*0.6&&tray[it.t]>0){drag={t:it.t,o:0,x:e.clientX,y:e.clientY,from:null};sfx('lift');try{cv.setPointerCapture(e.pointerId)}catch(_){}return}}
+  const p=cellAt(e.clientX,e.clientY);if(!p)return;const c=board[p[1]][p[0]];
+  down={x:e.clientX,y:e.clientY,p,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{
+  if(drag){drag.x=e.clientX;drag.y=e.clientY;return}
+  if(!down||e.pointerId!==down.id)return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){const [x,y]=down.p;const c=board[y][x];if(c&&c.placed){board[y][x]=null;drag={t:c.t,o:c.o,x:e.clientX,y:e.clientY,from:[x,y]};delete anim[x+','+y];retrace();sfx('lift')}down=null}});
+cv.addEventListener('pointerup',e=>{
+  if(drag){const p=cellAt(e.clientX,e.clientY);const d=drag;drag=null;
+    if(p&&!board[p[1]][p[0]]){board[p[1]][p[0]]={t:d.t,o:d.o,x:p[0],y:p[1],placed:true};anim[p[0]+','+p[1]]={a:d.o?Math.PI/4:-Math.PI/4,pop:1};if(!d.from)tray[d.t]--;moves++;sfx('place');retrace()}
+    else{if(d.from)tray[d.t]++;else{}if(p)sfx('no');retrace()}
+    return}
+  if(!down||e.pointerId!==down.id)return;const [x,y]=down.p;down=null;const c=board[y][x];
+  if(c&&(c.t==='M'||c.t==='P')){if(c.fix){sfx('no');toast('🔒 这面镜子锁住了，不能转');return}c.o=1-c.o;anim[x+','+y].a+=Math.PI/2;moves++;sfx('rot',moves);retrace()}
+});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&state==='play')openMenu();if(e.code==='KeyR'&&state==='play')$('bReset').click();if(e.code==='KeyH'&&state==='play')$('bHint').click()});
+
+/* ---------- 菜单 ---------- */
+function openMenu(){state='menu';$('menu').hidden=false;$('winM').hidden=true;$('hud').classList.add('hide');$('bar').classList.add('hide');applyAudio();GameMusic.play(TRACKS[0],{fade:0.8});
+  const box=$('chaps');box.innerHTML='';let total=0;
+  ['第一章 · 折光（单色光、镜子）','第二章 · 混色（两种光、分光镜）','第三章 · 迷境（滤色片、暗水晶、三色光）'].forEach((name,ch)=>{const d=document.createElement('div');d.className='chapter panel';d.innerHTML='<h3>'+name+'</h3>';const g=document.createElement('div');g.className='grid';
+    for(let k=0;k<10;k++){const i=ch*10+k,s=save.stars['L'+i]||0;total+=s;const ok=i===0||save.stars['L'+(i-1)]>0||(k===0&&ch>0&&Object.keys(save.stars).filter(q=>+q.slice(1)<ch*10).length>=7);
+      const b=document.createElement('button');b.className='lv'+(s?' done':'')+(ok?'':' lock');b.innerHTML=(ok?i+1:'🔒')+'<small>'+(s?'★'.repeat(s):'')+'</small>';
+      b.onclick=()=>{initAudio();if(!ok){sfx('no');toast('先通过前面的关卡');return}startLevel(i)};g.appendChild(b)}
+    d.appendChild(g);box.appendChild(d)});
+  $('mStars').textContent='⭐ '+total+' / 90';}
+
+/* ---------- 绘制 ---------- */
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+const C=(x)=>bx+(x+0.5)*cs,Cy=(y)=>by+(y+0.5)*cs;
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=40+Math.random()*120;sparks.push({x:C(x),y:Cy(y),vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:col,t:0,d:0.6+Math.random()*0.4})}}
+function drawBg(t){const g=cx.createRadialGradient(W/2,H*0.2,10,W/2,H*0.4,Math.max(W,H));g.addColorStop(0,'#232a66');g.addColorStop(1,'#0a0c24');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(const s of stars){cx.globalAlpha=0.4+Math.sin(t*1.5+s.p)*0.3;cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,TAU);cx.fill()}cx.globalAlpha=1}
+function drawMirror(x,y,c,a,t,ghost){const px=C(x),py=Cy(y);const len=cs*0.42;
+  cx.save();cx.translate(px,py);cx.rotate(a);
+  if(c.t==='P'){cx.fillStyle='rgba(160,220,255,.35)';cx.strokeStyle='rgba(200,240,255,.95)';cx.lineWidth=3;cx.beginPath();cx.moveTo(-len,0);cx.lineTo(0,-cs*0.1);cx.lineTo(len,0);cx.lineTo(0,cs*0.1);cx.closePath();cx.fill();cx.stroke()}
+  else{const g=cx.createLinearGradient(0,-6,0,6);g.addColorStop(0,'#f4f8ff');g.addColorStop(0.5,'#9fb4d8');g.addColorStop(1,'#5a6a90');cx.fillStyle=g;rr(-len,-cs*0.06,len*2,cs*0.12,cs*0.05);cx.fill();cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=1.5;cx.stroke()}
+  cx.restore();
+  if(c.fix){cx.font=Math.round(cs*0.24)+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🔒',px+cs*0.32,py+cs*0.32)}
+  else if(!c.placed&&!ghost){cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1.5;cx.beginPath();cx.arc(px,py,cs*0.44,-0.6,0.6);cx.stroke();cx.beginPath();cx.arc(px,py,cs*0.44,Math.PI-0.6,Math.PI+0.6);cx.stroke()}}
+function crystal(px,py,s,col,lit,t,dark){cx.save();cx.translate(px,py);
+  const k=lit?1+Math.sin(t*6)*0.05:1;cx.scale(k,k);
+  if(lit){cx.shadowColor=col;cx.shadowBlur=28}
+  cx.beginPath();cx.moveTo(0,-s);cx.lineTo(s*0.7,-s*0.2);cx.lineTo(s*0.45,s*0.85);cx.lineTo(-s*0.45,s*0.85);cx.lineTo(-s*0.7,-s*0.2);cx.closePath();
+  if(dark){cx.fillStyle=lit?'#ff3a3a':'#16162a';cx.fill();cx.strokeStyle=lit?'#ffb0b0':'#555577';cx.lineWidth=2;cx.stroke()}
+  else{cx.fillStyle=lit?col:'rgba(255,255,255,.06)';cx.fill();cx.strokeStyle=col;cx.lineWidth=3;cx.stroke()}
+  cx.shadowBlur=0;cx.strokeStyle='rgba(255,255,255,'+(lit?0.8:0.25)+')';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-s*0.7,-s*0.2);cx.lineTo(0,s*0.1);cx.lineTo(s*0.7,-s*0.2);cx.moveTo(0,-s);cx.lineTo(0,s*0.1);cx.stroke();cx.restore()}
+function render(t,dt){
+  cx.setTransform(DPR,0,0,DPR,0,0);drawBg(t);if(!L||state==='menu')return;
+  // 棋盘
+  cx.fillStyle='rgba(255,255,255,.04)';rr(bx-8,by-8,cs*L.w+16,cs*L.h+16,16);cx.fill();
+  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){cx.fillStyle=(x+y)%2?'rgba(255,255,255,.05)':'rgba(255,255,255,.025)';rr(bx+x*cs+2,by+y*cs+2,cs-4,cs-4,cs*0.15);cx.fill()}
+  // 拖动时可放的格子
+  if(drag){for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++)if(!board[y][x]){cx.strokeStyle='rgba(255,255,255,.18)';cx.setLineDash([4,4]);rr(bx+x*cs+5,by+y*cs+5,cs-10,cs-10,cs*0.15);cx.stroke();cx.setLineDash([])}}
+  // 光线（叠加混色）
+  cx.save();cx.globalCompositeOperation='lighter';cx.lineCap='round';
+  const flick=0.85+Math.sin(t*20)*0.05;
+  for(const pass of[0,1,2]){for(const s of tr.segs){cx.strokeStyle=LP.COLORS[s.c];cx.globalAlpha=[0.18,0.35,0.9][pass]*flick;cx.lineWidth=[cs*0.34,cs*0.16,cs*0.05][pass];cx.beginPath();cx.moveTo(C(s.x0),Cy(s.y0));cx.lineTo(C(s.x1),Cy(s.y1));cx.stroke()}}
+  // 光点流动
+  cx.globalAlpha=0.9;for(const s of tr.segs){const k=(t*2.2+(s.x0+s.y0)*0.37)%1;cx.fillStyle='#fff';cx.beginPath();cx.arc(lerp(C(s.x0),C(s.x1),k),lerp(Cy(s.y0),Cy(s.y1),k),cs*0.03,0,TAU);cx.fill()}
+  cx.restore();cx.globalAlpha=1;
+  // 物件
+  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=board[y][x];if(!c)continue;const px=C(x),py=Cy(y);const k=x+','+y;
+    if(c.t==='W'){const g=cx.createLinearGradient(px,py-cs/2,px,py+cs/2);g.addColorStop(0,'#4a4f7a');g.addColorStop(1,'#2a2d4a');cx.fillStyle=g;rr(px-cs*0.45,py-cs*0.45,cs*0.9,cs*0.9,cs*0.12);cx.fill();cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=2;cx.stroke()}
+    else if(c.t==='S'){const col=LP.COLORS[c.c];cx.save();cx.shadowColor=col;cx.shadowBlur=20;cx.fillStyle=col;cx.beginPath();cx.arc(px,py,cs*0.34,0,TAU);cx.fill();cx.restore();
+      const g=cx.createRadialGradient(px-cs*0.1,py-cs*0.12,2,px,py,cs*0.34);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(px,py,cs*0.34,0,TAU);cx.fill();
+      cx.fillStyle='#1a1530';cx.beginPath();cx.arc(px-cs*0.1,py-cs*0.02,cs*0.035,0,TAU);cx.arc(px+cs*0.1,py-cs*0.02,cs*0.035,0,TAU);cx.fill();
+      const ang=[-Math.PI/2,0,Math.PI/2,Math.PI][c.d];cx.fillStyle='#fff';cx.beginPath();cx.moveTo(px+Math.cos(ang)*cs*0.47,py+Math.sin(ang)*cs*0.47);cx.lineTo(px+Math.cos(ang+0.5)*cs*0.34,py+Math.sin(ang+0.5)*cs*0.34);cx.lineTo(px+Math.cos(ang-0.5)*cs*0.34,py+Math.sin(ang-0.5)*cs*0.34);cx.fill()}
+    else if(c.t==='T'){const st=tr.status[k];const col=LP.MIXC[c.need];crystal(px,py,cs*0.32,col,st==='ok',t,false);
+      // 需要的颜色小点
+      const need=c.need.split('');need.forEach((q,i)=>{const got=(tr.lit[k]||'').includes(q);cx.fillStyle=LP.COLORS[q];cx.globalAlpha=got?1:0.35;cx.beginPath();cx.arc(px+(i-(need.length-1)/2)*cs*0.16,py+cs*0.42,cs*0.055,0,TAU);cx.fill();cx.globalAlpha=1});
+      if(st==='wrong'){cx.strokeStyle='#ff5a6a';cx.lineWidth=2.5;cx.setLineDash([5,4]);cx.beginPath();cx.arc(px,py,cs*0.44,0,TAU);cx.stroke();cx.setLineDash([]);const extra=(tr.lit[k]||'').split('').filter(q=>!c.need.includes(q));extra.forEach((q,i)=>{cx.fillStyle=LP.COLORS[q];cx.beginPath();cx.arc(px+cs*0.36,py-cs*0.36+i*cs*0.13,cs*0.05,0,TAU);cx.fill()})}}
+    else if(c.t==='B'){crystal(px,py,cs*0.28,'#333',tr.status[k]==='boom',t,true)}
+    else if(c.t==='F'){const col=LP.COLORS[c.c];cx.fillStyle=col;cx.globalAlpha=0.35;rr(px-cs*0.1,py-cs*0.42,cs*0.2,cs*0.84,cs*0.06);cx.fill();cx.rotate&&0;cx.globalAlpha=1;cx.strokeStyle=col;cx.lineWidth=2;cx.stroke();cx.fillStyle=col;cx.globalAlpha=0.35;rr(px-cs*0.42,py-cs*0.1,cs*0.84,cs*0.2,cs*0.06);cx.fill();cx.globalAlpha=1;cx.stroke()}
+    else if(c.t==='M'||c.t==='P'){const a=anim[k]||(anim[k]={a:c.o?Math.PI/4:-Math.PI/4});const target=c.o?Math.PI/4:-Math.PI/4;
+      let cur=a.a;const want=target+Math.round((cur-target)/Math.PI)*Math.PI;a.a=lerp(cur,want,Math.min(1,dt*14));a.pop=Math.max(0,(a.pop||0)-dt*3);
+      if(a.pop){cx.save();cx.translate(px,py);cx.scale(1+a.pop*0.3,1+a.pop*0.3);cx.translate(-px,-py)}drawMirror(x,y,c,a.a,t);if(a.pop)cx.restore()}}
+  // 托盘
+  for(const it of trayItems()){const n=tray[it.t];cx.fillStyle='rgba(255,255,255,'+(n?0.1:0.04)+')';rr(it.x-it.s*0.6,it.y-it.s*0.6,it.s*1.2,it.s*1.2,16);cx.fill();cx.strokeStyle='rgba(255,255,255,.2)';cx.lineWidth=1.5;cx.stroke();
+    cx.globalAlpha=n?1:0.3;cx.save();cx.translate(it.x,it.y);cx.rotate(-Math.PI/4);const len=it.s*0.38;if(it.t==='P'){cx.fillStyle='rgba(160,220,255,.4)';cx.strokeStyle='#cfeeff';cx.lineWidth=3;cx.beginPath();cx.moveTo(-len,0);cx.lineTo(0,-it.s*0.09);cx.lineTo(len,0);cx.lineTo(0,it.s*0.09);cx.closePath();cx.fill();cx.stroke()}else{cx.fillStyle='#c4d2f0';rr(-len,-it.s*0.055,len*2,it.s*0.11,4);cx.fill()}cx.restore();
+    cx.font='900 15px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText('×'+n,it.x+it.s*0.42,it.y+it.s*0.42);cx.font='700 11px sans-serif';cx.fillStyle='rgba(255,255,255,.7)';cx.fillText(it.t==='M'?'镜子':'分光镜',it.x,it.y-it.s*0.72);cx.globalAlpha=1}
+  if(drag){cx.save();cx.translate(drag.x,drag.y-cs*0.5);cx.rotate(drag.o?Math.PI/4:-Math.PI/4);const len=cs*0.42;cx.fillStyle=drag.t==='P'?'rgba(160,220,255,.6)':'#dbe6ff';rr(-len,-cs*0.06,len*2,cs*0.12,cs*0.05);cx.fill();cx.restore();
+    const p=cellAt(drag.x,drag.y);if(p){cx.strokeStyle=board[p[1]][p[0]]?'#ff5a6a':'#7dffa0';cx.lineWidth=3;rr(bx+p[0]*cs+3,by+p[1]*cs+3,cs-6,cs-6,cs*0.15);cx.stroke()}}
+  // 进度
+  if(tr.total){const s=tr.ok+' / '+tr.total+' 颗水晶'+(tr.bombs?' · ⚠ 暗水晶亮了':'');cx.font='800 13px sans-serif';cx.textAlign='center';cx.fillStyle=tr.bombs?'#ff8a8a':'rgba(255,255,255,.8)';cx.fillText(s,bx+cs*L.w/2,by-18)}
+  // 火花
+  for(const s of sparks){s.t+=dt;const k=s.t/s.d;if(s.k==='ring'){cx.strokeStyle='#ffe14a';cx.globalAlpha=1-k;cx.lineWidth=4;cx.beginPath();cx.arc(C(s.x),Cy(s.y),cs*(0.4+k*0.6),0,TAU);cx.stroke();cx.globalAlpha=1;continue}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=0.96;s.vy*=0.96;cx.globalAlpha=clamp(1-k,0,1);cx.fillStyle=s.c;cx.beginPath();cx.arc(s.x,s.y,2.5,0,TAU);cx.fill()}
+  cx.globalAlpha=1;sparks=sparks.filter(s=>s.t<s.d);
+  if(won){winT+=dt;cx.fillStyle='rgba(255,255,255,'+clamp(0.25-winT*0.3,0,0.25)+')';cx.fillRect(0,0,W,H);if(Math.random()<0.4)burst(Math.random()*L.w-0.5,Math.random()*L.h-0.5,['#ff4a5a','#3ee87a','#4a8cff','#ffe14a'][Math.floor(Math.random()*4)],3)}
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;render(now/1000,dt);requestAnimationFrame(frame)}
+resize();openMenu();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
