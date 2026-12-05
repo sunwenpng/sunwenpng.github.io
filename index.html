@@ -27,12 +27,30 @@ a.game:active{transform:scale(.98)}
 .feat{grid-column:1/-1}
 .feat .ic{flex-basis:92px;height:92px}
 .feat b{font-size:22px}
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:8px}
+a.new{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:transform .15s,background .15s;position:relative}
+a.new:active{transform:scale(.98)}
+@media (hover:hover){a.new:hover{background:var(--card2);transform:translateY(-3px)}}
+a.new img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}
+a.new .bd{padding:12px 14px 14px}
+a.new b{display:block;font-size:19px;margin:2px 0 4px}
+a.new p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+a.new .pts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+a.new .pts span{font-size:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:#cfd8ee}
+a.new .badge{position:absolute;left:10px;top:10px;background:linear-gradient(90deg,#ff6a8a,#ffb84a);color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:3px 10px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .sec{font-size:18px;margin:26px 0 12px;color:#f2c35b;letter-spacing:.05em}
 .tip{margin-top:22px;color:var(--muted);font-size:12px;line-height:1.6;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 </style></head>
 <body><main>
 <h1>游戏大厅</h1>
 <p class="lead">点一下就能玩，手机和电脑都行，不用下载。</p>
+<h2 class="sec" style="margin-top:6px">✨ 新作推荐</h2>
+<div class="news">
+  <a class="new" href="dango-td/"><span class="badge">新 · 策略塔防</span><img src="dango-td/cover.webp" alt="团子守卫战游戏画面" loading="lazy"><div class="bd"><b>团子守卫战</b><p>召唤团子守家门：同种同级拖到一起合成升级，不同种类挨着会共鸣加成，每 5 波挑一张祝福卡组出自己的流派。</p><div class="pts"><span>5 种塔 × 5 级</span><span>30 波 + 3 首领</span><span>3 地图 × 3 难度</span><span>横竖屏都能玩</span></div></div></a>
+  <a class="new" href="dango-match/"><span class="badge">新 · 三消对战</span><img src="dango-match/cover.webp" alt="团子消消勇者游戏画面" loading="lazy"><div class="bd"><b>团子消消勇者</b><p>每种颜色是一位英雄：消红色剑士出刀、消蓝色骑士举盾、消绿色牧师回血。攒满能量放技能，小心怪物的倒计时！</p><div class="pts"><span>3 章 15 关</span><span>4 连 / T 形 / 5 连特殊块</span><span>英雄升级</span><span>首领战</span></div></div></a>
+  <a class="new" href="light-puzzle/"><span class="badge">新 · 解谜</span><img src="light-puzzle/cover.webp" alt="光之谜境游戏画面" loading="lazy"><div class="bd"><b>光之谜境</b><p>转镜子、放分光镜，让红绿蓝三色光混合成水晶需要的颜色。红+绿=黄，三色=白，还要躲开暗水晶。</p><div class="pts"><span>30 关由易到难</span><span>每关都验证可解</span><span>提示系统</span><span>不限时，慢慢想</span></div></div></a>
+</div>
+<h2 class="sec">🎮 全部游戏</h2>
 <div class="grid">
   <a class="game feat" href="xingyun/"><div class="ic"><img src="xingyun/icon-192.png" alt=""></div><div class="t"><span class="tag">横屏 · 3D · 5V5</span><b>星陨峡谷</b><p>原创手机 MOBA：9 位英雄、三路推塔、打野和大龙，支持作弊面板。</p></div></a>
   <a class="game" href="neon-survivor/"><div class="ic" style="background:linear-gradient(135deg,#1aa7c9,#8a3ffc)">霓</div><div class="t"><span class="tag">3D 射击 · 新：超级进化</span><b>霓虹幸存者 3D</b><p>自动开火割草，三选一升级可免费全拿；武器满级+对应道具合成 7 种超级武器。</p></div></a>
