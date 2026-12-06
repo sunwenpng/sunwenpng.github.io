@@ -12,15 +12,21 @@
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
   /* ---------- 局外升级 ---------- */
+  // 每项升级：base 起价、g 涨价倍率、show(lv) 给界面显示“当前 → 下一级”
   const UPG = [
-    { id: 'n', name: '初始人数', desc: '开局多 3 个团子兵', max: 30 },
-    { id: 'dmg', name: '火力', desc: '每发子弹伤害 +12%', max: 30 },
-    { id: 'rate', name: '射速', desc: '射得更快 +8%', max: 20 },
+    { id: 'n', name: '初始人数', icon: '🍡', color: '#ff8fb0', desc: '开局多带 3 个团子兵', max: 30, base: 25, g: 1.32, show: lv => (6 + 3 * lv) + ' 人' },
+    { id: 'dmg', name: '火力', icon: '💥', color: '#ff7a3a', desc: '每发子弹伤害 +12%', max: 30, base: 25, g: 1.32, show: lv => '×' + Math.pow(1.12, lv).toFixed(2) },
+    { id: 'rate', name: '射速', icon: '⚡', color: '#ffc531', desc: '开火更快 +8%', max: 20, base: 25, g: 1.32, show: lv => (2.2 * Math.pow(1.08, lv)).toFixed(1) + ' 发/秒' },
+    { id: 'gate', name: '门的祝福', icon: '🚪', color: '#4ea8ff', desc: '蓝色「+」门的数字 +6%', max: 10, base: 70, g: 1.42, show: lv => '+' + (lv * 6) + '%' },
+    { id: 'tough', name: '坚韧', icon: '🛡️', color: '#7a8cff', desc: '被首领踩、撞木桶少损失 7% 兵', max: 8, base: 70, g: 1.45, show: lv => '-' + (lv * 7) + '%' },
+    { id: 'gun', name: '开局武器', icon: '🔫', color: '#b072ff', desc: '开局直接拿更好的枪', max: 3, base: 180, g: 2.4, show: lv => ['豆豆枪', '连发枪', '散弹枪', '激光枪'][lv] },
+    { id: 'coin', name: '招财', icon: '🪙', color: '#ffb21c', desc: '每关多拿 6% 金币', max: 10, base: 50, g: 1.45, show: lv => '+' + (lv * 6) + '%' },
   ];
-  const upCost = lv => Math.round(25 * Math.pow(1.32, lv));
+  function upCost(lv, id) { const U = UPG.find(u => u.id === (id || 'n')); return Math.round(U.base * Math.pow(U.g, lv)); }
   function stats(up) {
     up = up || {};
-    return { n0: 6 + 3 * (up.n || 0), dmg: 1 * Math.pow(1.12, up.dmg || 0), rate: 2.2 * Math.pow(1.08, up.rate || 0) };
+    return { n0: 6 + 3 * (up.n || 0), dmg: 1 * Math.pow(1.12, up.dmg || 0), rate: 2.2 * Math.pow(1.08, up.rate || 0),
+      gateMul: 1 + 0.06 * (up.gate || 0), tough: 1 - 0.07 * (up.tough || 0), gun: up.gun || 0, coin: 1 + 0.06 * (up.coin || 0) };
   }
   const WEAPONS = [
     { name: '豆豆枪', mul: 1 }, { name: '连发枪', mul: 1.45 }, { name: '散弹枪', mul: 2.05 }, { name: '激光枪', mul: 2.9 }, { name: '彩虹炮', mul: 4 },
@@ -44,7 +50,7 @@
   }
   function makeLevel(L, seed) {
     const r = rng(seed || L * 7919 + 13);
-    const D = Math.pow(1.15, L - 1);
+    const D = Math.pow(1.15, L - 1) * (1 + Math.max(0, L - 10) * 0.02);
     const objs = [], state = {}; let z = 22;
     const segs = 7 + Math.min(6, Math.floor(L / 3));
     for (let i = 0; i < segs; i++) {
@@ -69,14 +75,15 @@
       }
     }
     // 首领血量：按“会选门的玩家、正常升级”胜率约 80% 调出来的曲线（16 关以后放缓）
-    const bossHp = 1500 * Math.pow(1.25, Math.min(L, 16) - 1) * Math.pow(1.09, Math.max(0, L - 16));
+    const bossHp = 1850 * Math.pow(1.27, Math.min(L, 16) - 1) * Math.pow(1.12, Math.max(0, L - 16)) * (L <= 2 ? 0.75 : 1);
     return { L, objs, len: z, boss: { hp: bossHp, max: bossHp, z: z + 10, x: 0, spd: 1.25, hitT: 0, active: false } };
   }
 
   /* ---------- 一局 ---------- */
   function newRun(L, up, seed) {
     const S = stats(up), lv = makeLevel(L, seed);
-    return { L, S, lv, objs: lv.objs, boss: lv.boss, n: S.n0, x: 0, weapon: 0, t: 0, dist: 0, phase: 'run', kills: 0, peak: S.n0, events: [], r: rng((seed || 1) * 31 + L) };
+    for (const o of lv.objs) if (o.kind === 'gate' && o.op === '+') o.v = Math.round(o.v * S.gateMul);
+    return { L, S, lv, objs: lv.objs, boss: lv.boss, n: S.n0, x: 0, weapon: S.gun, t: 0, dist: 0, phase: 'run', kills: 0, peak: S.n0, events: [], r: rng((seed || 1) * 31 + L) };
   }
   const width = n => Math.min(4.2, 0.55 + Math.sqrt(Math.max(1, n)) * 0.26);
   function dps(st) { return st.n * st.S.dmg * st.S.rate * WEAPONS[st.weapon].mul; }
@@ -135,7 +142,7 @@
         else if (o.z < -3) o.done = true;
       }
       if (o.kind === 'gate' && o.z <= 0) { o.done = true; const other = st.objs.find(q => q !== o && q.kind === 'gate' && Math.abs(q.z - o.z) < 0.01); if (!other || !other.used) { const inside = st.x >= o.x0 && st.x < o.x1; if (inside) { o.used = true; applyGate(st, o); } } }
-      if (o.kind === 'barrel' && o.z <= 0.5) { o.done = true; if (o.hp > 0 && Math.abs(o.x - st.x) < w + 0.9) { const lost = Math.max(1, Math.round(st.n * 0.25)); st.n -= lost; st.events.push({ e: 'crash', lost }); } }
+      if (o.kind === 'barrel' && o.z <= 0.5) { o.done = true; if (o.hp > 0 && Math.abs(o.x - st.x) < w + 0.9) { const lost = Math.max(1, Math.round(st.n * 0.25 * st.S.tough)); st.n -= lost; st.events.push({ e: 'crash', lost }); } }
     }
     st.objs = st.objs.filter(o => o.z > -6 && !(o.kind !== 'gate' && o.hp <= 0));
     if (st.n <= 0) { st.n = 0; st.phase = 'lose'; st.events.push({ e: 'lose' }); return; }
@@ -144,10 +151,12 @@
     if (st.phase === 'boss') {
       const B = st.boss;
       if (B.z > 1.2) B.z -= B.spd * dt;
-      else { B.hitT -= dt; if (B.hitT <= 0) { B.hitT = 0.55; const lost = Math.min(st.n, Math.ceil(2 + st.n * 0.07)); st.n -= lost; st.events.push({ e: 'stomp', lost }); if (st.n <= 0) { st.phase = 'lose'; st.events.push({ e: 'lose' }); } } }
+      else { B.hitT -= dt; if (B.hitT <= 0) { B.hitT = 0.55; const lost = Math.min(st.n, Math.ceil((2 + st.n * 0.07) * st.S.tough)); st.n -= lost; st.events.push({ e: 'stomp', lost }); if (st.n <= 0) { st.phase = 'lose'; st.events.push({ e: 'lose' }); } } }
     }
   }
-  const reward = (st, win) => Math.round(st.kills * 0.6 + (win ? 30 + st.L * 8 : 8));
+  const reward = (st, win) => Math.round((st.kills * 0.6 + (win ? 30 + st.L * 8 : 8)) * ((st.S && st.S.coin) || 1));
+  // 星级：剩下的兵越多星越高（相对整局最多人数）
+  const stars = st => st.phase !== 'win' ? 0 : st.n >= st.peak * 0.6 ? 3 : st.n >= st.peak * 0.3 ? 2 : 1;
 
-  return { ROAD, RANGE, SPEED, UPG, upCost, stats, WEAPONS, makeLevel, newRun, tick, width, dps, gateValue, reward, rng };
+  return { stars, ROAD, RANGE, SPEED, UPG, upCost, stats, WEAPONS, makeLevel, newRun, tick, width, dps, gateValue, reward, rng };
 });
