@@ -277,7 +277,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script><script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 /* ==== core.js ==== */
 'use strict';
@@ -5066,6 +5066,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&state==
 resize();r3_init();resize();buildGround();buildMenu();requestAnimationFrame(frame);
 // debug hook for testing
 window.__moba={get G(){return G},start:(id,d,sp)=>{if(id)selHero=id;if(d)selDiff=d;if(sp&&SPELLS[sp])selSpell=sp;startGame()},sim:(sec,auto=true)=>{if(!G)return;G.auto=auto;const n=Math.round(sec*30);for(let i=0;i<n&&!G.over;i++)update(1/30);return{time:G.time|0,over:G.over,winner:G.winner,score:G.score.slice(),lvl:G.player.level,towers:G.units.filter(u=>u.kind==='tower'&&u.alive).map(u=>u.team).join('')}}};
+// offline cache (only works when served over https / localhost)
+try{if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}
 </script>
 
 </html>
